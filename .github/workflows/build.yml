@@ -1,0 +1,41 @@
+name: Build APK
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: android-actions/setup-android@v3
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.7
+
+      - name: Download v86 emulator and OS image
+        run: |
+          D=app/src/main/assets/v86
+          mkdir -p $D
+          curl -fL -o $D/libv86.js   https://copy.sh/v86/build/libv86.js
+          curl -fL -o $D/v86.wasm    https://copy.sh/v86/build/v86.wasm
+          curl -fL -o $D/seabios.bin https://copy.sh/v86/bios/seabios.bin
+          curl -fL -o $D/vgabios.bin https://copy.sh/v86/bios/vgabios.bin
+          curl -fL -o $D/kolibri.img https://copy.sh/v86/images/kolibri.img
+          ls -la $D
+
+      - name: Build debug APK
+        run: gradle assembleDebug --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PCEmulator-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
